@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projeto HSR — Custo Médio de Telefonia</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f4f3fb;min-height:100vh;padding:32px 16px;color:#1a1a2e}
+  .container{max-width:960px;margin:0 auto}
+  .header{background:#fff;border-radius:14px;padding:24px 28px;margin-bottom:16px;border:1px solid #e5e3f5;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  .brand{font-size:19px;font-weight:600;color:#1a1a2e}
+  .badge{font-size:12px;background:#EEEDFE;color:#3C3489;border-radius:100px;padding:5px 14px;border:1px solid #AFA9EC}
+  .card{background:#fff;border-radius:14px;padding:22px 26px;margin-bottom:16px;border:1px solid #e5e3f5}
+  .sec{font-size:12px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px}
+  .filter-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .filter-bar label{font-size:13px;color:#555;font-weight:500}
+  .filter-bar select{font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid #d0ceee;background:#fafafa;color:#1a1a2e;cursor:pointer;outline:none}
+  .filter-bar select:focus{border-color:#534AB7}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .kpi{background:#f8f7ff;border-radius:10px;padding:16px 18px;border:1px solid #e5e3f5}
+  .kpi.hi{background:#EEEDFE;border-color:#AFA9EC}
+  .kpi-label{font-size:12px;color:#888;margin-bottom:5px}
+  .kpi.hi .kpi-label{color:#3C3489}
+  .kpi-val{font-size:22px;font-weight:600;color:#1a1a2e}
+  .kpi.hi .kpi-val{color:#534AB7}
+  .kpi-sub{font-size:11px;color:#aaa;margin-top:3px}
+  .kpi.hi .kpi-sub{color:#7F77DD}
+  .charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .chart-inner{background:#f8f7ff;border-radius:10px;padding:16px;border:1px solid #e5e3f5}
+  .chart-title{font-size:12px;color:#888;margin-bottom:10px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#666}
+  .legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:12px;font-weight:600;color:#888;padding:9px 11px;border-bottom:1px solid #eee;text-align:left}
+  td{padding:10px 11px;border-bottom:1px solid #f0f0f0;color:#1a1a2e}
+  tr:last-child td{border-bottom:none}
+  tr.total-row td{font-weight:600;background:#f8f7ff;border-top:2px solid #e5e3f5}
+  @media(max-width:600px){.charts-row{grid-template-columns:1fr}.kpi-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="brand">Projeto HSR — Custo Médio de Telefonia</div>
+    <span class="badge">HSR</span>
+  </div>
+
+  <div class="card">
+    <div class="sec">Filtros</div>
+    <div class="filter-bar">
+      <label>Perfil:</label>
+      <select id="fPerfil">
+        <option value="todos">Todos os perfis</option>
+        <option value="fixa">Linha Fixa</option>
+        <option value="movel">Linha Móvel</option>
+        <option value="banda">Banda Larga</option>
+        <option value="pre">Pré-Pago</option>
+      </select>
+      <label>Operadora:</label>
+      <select id="fOp">
+        <option value="ae">Ae Telecom</option>
+        <option value="vivo">Vivo</option>
+      </select>
+      <label>Tipo de chamada:</label>
+      <select id="fTipo">
+        <option value="todos">Todos os tipos</option>
+        <option value="atendida">Atendida</option>
+        <option value="nao">Não atendida</option>
+        <option value="ocupada">Ocupada</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Resumo</div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Volume e custo por perfil</div>
+    <div class="charts-row">
+      <div class="chart-inner">
+        <div class="chart-title">Chamadas por perfil</div>
+        <div class="legend" id="leg1"></div>
+        <div style="position:relative;height:200px"><canvas id="chart1"></canvas></div>
+      </div>
+      <div class="chart-inner">
+        <div class="chart-title">Custo estimado por perfil</div>
+        <div class="legend" id="leg2"></div>
+        <div style="position:relative;height:200px"><canvas id="chart2"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Detalhamento por perfil</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Perfil</th>
+          <th>Chamadas</th>
+          <th>Minutos est.</th>
+          <th>Custo/min</th>
+          <th>Custo total</th>
+          <th>Custo/chamada</th>
+        </tr>
+      </thead>
+      <tbody id="compBody"></tbody>
+    </table>
+  </div>
+
+</div>
+<script>
+const FATOR=61167/100000;
+const AE=0.028,VIVO=0.022;
+const PERFIS=[
+  {id:"fixa", label:"Linha Fixa",  ch:7026581, color:"#534AB7"},
+  {id:"movel",label:"Linha Móvel", ch:2019446, color:"#1D9E75"},
+  {id:"banda",label:"Banda Larga", ch:3327317, color:"#D85A30"},
+  {id:"pre",  label:"Pré-Pago",    ch:8178787, color:"#BA7517"},
+];
+const TMULT={todos:1,atendida:0.62,nao:0.28,ocupada:0.10};
+const TLABEL={todos:"Todos os tipos",atendida:"Atendidas (~62%)",nao:"Não atendidas (~28%)",ocupada:"Ocupadas (~10%)"};
+let c1=null,c2=null;
+function fmt(n,d=0){return n.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fmtR(n){return"R$ "+fmt(n,2);}
+function render(){
+  const fp=document.getElementById("fPerfil").value;
+  const op=document.getElementById("fOp").value;
+  const ft=document.getElementById("fTipo").value;
+  const custo=op==="ae"?AE:VIVO;
+  const opNome=op==="ae"?"Ae Telecom":"Vivo";
+  const mult=TMULT[ft]||1;
+  const data=PERFIS.filter(p=>fp==="todos"||p.id===fp).map(p=>({...p,ch:Math.round(p.ch*mult)}));
+  const totalCh=data.reduce((a,p)=>a+p.ch,0);
+  const totalMin=Math.round(totalCh*FATOR);
+  const totalCost=totalMin*custo;
+  const porCh=totalCh>0?totalCost/totalCh:0;
+
+  document.getElementById("kpiGrid").innerHTML=`
+    <div class="kpi"><div class="kpi-label">Chamadas filtradas</div><div class="kpi-val">${fmt(totalCh)}</div><div class="kpi-sub">${TLABEL[ft]}</div></div>
+    <div class="kpi"><div class="kpi-label">Minutos estimados</div><div class="kpi-val">${fmt(totalMin)}</div><div class="kpi-sub">a cada 100k chamadas = 61.167 min</div></div>
+    <div class="kpi hi"><div class="kpi-label">Custo total — ${opNome}</div><div class="kpi-val">${fmtR(totalCost)}</div><div class="kpi-sub">R$ ${custo.toFixed(3)}/min</div></div>
+    <div class="kpi"><div class="kpi-label">Custo médio/chamada</div><div class="kpi-val">R$ ${porCh.toFixed(5)}</div><div class="kpi-sub">${opNome}</div></div>
+  `;
+
+  const labels=data.map(p=>p.label);
+  const colors=data.map(p=>p.color);
+  const legHTML=data.map(p=>`<span class="legend-item"><span class="legend-dot" style="background:${p.color}"></span>${p.label}</span>`).join("");
+  document.getElementById("leg1").innerHTML=legHTML;
+  document.getElementById("leg2").innerHTML=legHTML;
+
+  if(c1)c1.destroy();
+  if(c2)c2.destroy();
+  c1=new Chart(document.getElementById("chart1"),{type:"bar",data:{labels,datasets:[{label:"Chamadas",data:data.map(p=>p.ch),backgroundColor:colors,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:11}}},y:{ticks:{callback:v=>fmt(v),font:{size:11}}}}}});
+  c2=new Chart(document.getElementById("chart2"),{type:"bar",data:{labels,datasets:[{label:"Custo",data:data.map(p=>parseFloat((Math.round(p.ch*FATOR)*custo).toFixed(2))),backgroundColor:colors,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:11}}},y:{ticks:{callback:v=>"R$"+fmt(v),font:{size:11}}}}}});
+
+  let sumCh=0,sumMin=0,sumCost=0;
+  const rows=data.map(p=>{
+    const m=Math.round(p.ch*FATOR);
+    const c=parseFloat((m*custo).toFixed(2));
+    const pc=p.ch>0?c/p.ch:0;
+    sumCh+=p.ch;sumMin+=m;sumCost+=c;
+    return`<tr><td>${p.label}</td><td>${fmt(p.ch)}</td><td>${fmt(m)}</td><td>R$ ${custo.toFixed(3)}</td><td>${fmtR(c)}</td><td>R$ ${pc.toFixed(5)}</td></tr>`;
+  });
+  if(data.length>1){
+    rows.push(`<tr class="total-row"><td>Total</td><td>${fmt(sumCh)}</td><td>${fmt(sumMin)}</td><td>R$ ${custo.toFixed(3)}</td><td>${fmtR(sumCost)}</td><td>R$ ${(sumCh>0?sumCost/sumCh:0).toFixed(5)}</td></tr>`);
+  }
+  document.getElementById("compBody").innerHTML=rows.join("");
+}
+["fPerfil","fOp","fTipo"].forEach(id=>document.getElementById(id).addEventListener("change",render));
+render();
+</script>
+</body>
+</html>
